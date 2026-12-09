@@ -1,7 +1,7 @@
 {
-	"name": "obsidian-sample-plugin",
+	"name": "vakum",
 	"version": "1.0.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"description": "Ask AI about selected text in Obsidian",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {

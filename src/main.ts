@@ -1,134 +1,108 @@
-import {
-	Editor,
-	MarkdownView,
-	MarkdownFileInfo,
-	Modal,
-	Notice,
-	Plugin,
-} from 'obsidian';
-import {
-	DEFAULT_SETTINGS,
-	MyPluginSettings,
-	SampleSettingTab,
-} from './settings';
+import { Editor, MarkdownFileInfo, Notice, Plugin } from 'obsidian';
+import { askInline } from './commands/ask-inline';
+import { openFollowUp } from './commands/ask-new';
+import { AgentConfig, DEFAULT_SETTINGS, VakumSettings } from './settings';
+import { AgentPickerModal } from './ui/agent-picker';
+import { QuestionView, VIEW_TYPE_QUESTION } from './ui/question-view';
+import { selectionToolbar } from './ui/selection-toolbar';
+import { VakumSettingTab } from './ui/settings-tab';
 
-// Remember to rename these classes and interfaces!
+export default class VakumPlugin extends Plugin {
+	settings!: VakumSettings;
 
-/**
- * The plugin's entry point. Obsidian creates one instance of this class
- * when the plugin is enabled and calls {@link MyPlugin.onload}.
- */
-export default class MyPlugin extends Plugin {
-	/** The current settings, loaded in {@link MyPlugin.onload}. */
-	settings!: MyPluginSettings;
-
-	/**
-	 * Called when the plugin is enabled. Register commands, views and
-	 * event handlers here, so Obsidian can remove them when the plugin
-	 * is disabled.
-	 */
 	async onload() {
 		await this.loadSettings();
 
-		// This creates an icon in the left ribbon.
-		this.addRibbonIcon('dice', 'Sample', (_evt: MouseEvent) => {
-			// Called when the user clicks the icon.
-			new Notice('This is a notice!');
-		});
+		this.registerView(VIEW_TYPE_QUESTION, (leaf) => new QuestionView(leaf));
+		this.registerEditorExtension(selectionToolbar(this));
+		this.addSettingTab(new VakumSettingTab(this.app, this));
 
-		// This adds a status bar item to the bottom of the app. Does not work on mobile apps.
-		const statusBarItemEl = this.addStatusBarItem();
-		statusBarItemEl.setText('Status bar text');
-
-		// This adds a simple command that can be triggered anywhere
-		this.addCommand({
-			id: 'open-modal-simple',
-			name: 'Open modal (simple)',
-			callback: () => {
-				new SampleModal(this.app).open();
-			},
-		});
-		// This adds an editor command that can perform some operation on the current editor instance
-		this.addCommand({
-			id: 'replace-selected',
-			name: 'Replace selected content',
-			editorCallback: (
-				editor: Editor,
-				_ctx: MarkdownView | MarkdownFileInfo,
-			) => {
-				editor.replaceSelection('Sample editor command');
-			},
-		});
-		// This adds a complex command that can check whether the current state of the app allows execution of the command
-		this.addCommand({
-			id: 'open-modal-complex',
-			name: 'Open modal (complex)',
-			checkCallback: (checking: boolean) => {
-				// Conditions to check
-				const markdownView =
-					this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (markdownView) {
-					// If checking is true, we're simply "checking" if the command can be run.
-					// If checking is false, then we want to actually perform the operation.
-					if (!checking) {
-						new SampleModal(this.app).open();
-					}
-
-					// This command will only show up in Command Palette when the check function returns true
-					return true;
-				}
-				return false;
-			},
-		});
-
-		// This adds a settings tab so the user can configure various aspects of the plugin
-		this.addSettingTab(new SampleSettingTab(this.app, this));
-
-		// If the plugin hooks up any global DOM events (on parts of the app that doesn't belong to this plugin)
-		// Using this function will automatically remove the event listener when this plugin is disabled.
-		this.registerDomEvent(activeDocument, 'click', (_evt: MouseEvent) => {
-			new Notice('Click');
-		});
-
-		// When registering intervals, this function will automatically clear the interval when the plugin is disabled.
-		this.registerInterval(
-			window.setInterval(() => console.log('setInterval'), 5 * 60 * 1000),
+		// Right-click menu, alongside cut, copy and paste.
+		this.registerEvent(
+			this.app.workspace.on('editor-menu', (menu, editor, info) => {
+				if (!editor.somethingSelected() || !info.file) return;
+				const file = info.file;
+				menu.addItem((item) =>
+					item
+						.setTitle('Vakum')
+						.setIcon('sparkles')
+						.setSection('selection')
+						.onClick(() => void askInline(this, editor, file)),
+				);
+				menu.addItem((item) =>
+					item
+						.setTitle('Vakum New')
+						.setIcon('columns-2')
+						.setSection('selection')
+						.onClick(() => void openFollowUp(this, editor, file)),
+				);
+			}),
 		);
+
+		this.addCommand({
+			id: 'ask-inline',
+			name: 'Ask about selection (answer below)',
+			icon: 'sparkles',
+			editorCheckCallback: (checking, editor, info) =>
+				this.runOnSelection(checking, editor, info, askInline),
+		});
+		this.addCommand({
+			id: 'ask-new',
+			name: 'Ask a follow-up in a new note',
+			icon: 'columns-2',
+			editorCheckCallback: (checking, editor, info) =>
+				this.runOnSelection(checking, editor, info, openFollowUp),
+		});
+		this.addCommand({
+			id: 'choose-main-agent',
+			name: 'Choose main agent',
+			callback: () => new AgentPickerModal(this).open(),
+		});
 	}
 
-	/**
-	 * Called when the plugin is disabled. Anything registered with the
-	 * `register*` helpers is cleaned up automatically.
-	 */
-	onunload() {}
+	private runOnSelection(
+		checking: boolean,
+		editor: Editor,
+		info: MarkdownFileInfo,
+		action: typeof askInline,
+	): boolean {
+		if (!editor.somethingSelected() || !info.file) return false;
+		if (!checking) void action(this, editor, info.file);
+		return true;
+	}
 
-	/**
-	 * Loads the saved settings, filling in a default for every value that
-	 * has not been saved yet.
-	 */
+	/** The main agent, or the first one if the main agent was removed. */
+	getMainAgent(): AgentConfig | undefined {
+		const { agents, mainAgentId } = this.settings;
+		return agents.find((agent) => agent.id === mainAgentId) ?? agents[0];
+	}
+
+	/** Like {@link getMainAgent}, but tells the user what to do when there is none. */
+	requireMainAgent(): AgentConfig | undefined {
+		const agent = this.getMainAgent();
+		if (!agent) {
+			new Notice('Add an AI agent in Settings → Vakum first.');
+		} else if (!agent.model) {
+			new Notice(`Set a model for ${agent.name} in Settings → Vakum.`);
+			return undefined;
+		}
+		return agent;
+	}
+
 	async loadSettings() {
 		this.settings = Object.assign(
 			{},
 			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<MyPluginSettings>,
+			(await this.loadData()) as Partial<VakumSettings>,
 		);
+		this.settings.agents = [...this.settings.agents];
+		const { agents } = this.settings;
+		if (!agents.some((agent) => agent.id === this.settings.mainAgentId)) {
+			this.settings.mainAgentId = agents[0]?.id ?? '';
+		}
 	}
 
-	/** Saves the current settings to the plugin's `data.json`. */
 	async saveSettings() {
 		await this.saveData(this.settings);
-	}
-}
-
-/** A modal that shows a short message, opened by the sample commands. */
-class SampleModal extends Modal {
-	onOpen() {
-		const { contentEl } = this;
-		contentEl.setText('Woah!');
-	}
-
-	onClose() {
-		const { contentEl } = this;
-		contentEl.empty();
 	}
 }

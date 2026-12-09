@@ -1,108 +1,52 @@
-# Obsidian Sample Plugin
+# Vakum
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+Ask AI about selected text without leaving your notes.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+## Features
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+- **Vakum**: Select text and choose **Vakum**. The selection is sent as the prompt and the answer is written in Markdown directly below it.
+- **Vakum New**: Select text and choose **Vakum New**. A split pane opens where you type a follow-up question. When you select **Ask**, the pane becomes a new untitled note with the highlighted text, your question and the answer. The selected text in the original note becomes a link to the new note, and the original note is sent as context.
+- **Linked files are read**: Wikilinks, embeds and Markdown links in the selection (and in your follow-up question) are resolved. Notes and text files are included as text, PDFs are converted to text, and images are sent to the model so vision-capable models can see them.
+- **Follow-ups keep their context**: Notes made by **Vakum New** store a `vakum-source` property. Using **Vakum** inside them also sends the original note.
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+Both actions are available:
 
-## First time developing plugins?
+- in the floating buttons shown under selected text (can be turned off),
+- in the editor's right-click menu, next to cut, copy and paste,
+- in the command palette, so you can bind hotkeys or add them to the mobile toolbar.
 
-Quick starting guide for new plugin devs:
+## Agents
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+Add as many agents as you like in **Settings → Vakum** and pick a **Main agent**. You can also switch with the **Vakum: Choose main agent** command.
 
-## Releasing new releases
+| Preset | Notes |
+| --- | --- |
+| OpenAI | API key required |
+| Anthropic (Claude) | API key required |
+| Google Gemini | API key required |
+| Big Pickle (OpenCode Zen) | OpenCode Zen API key, model `big-pickle` |
+| OpenRouter | API key required; many models including Llama |
+| Ollama | Local. Run `ollama pull llama3.2` and keep Ollama running |
+| LM Studio | Local. Start the LM Studio server |
+| Custom | Any OpenAI-compatible endpoint |
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+API keys are stored in Obsidian's keychain (secret storage), not in the plugin's `data.json`. Requires Obsidian 1.11.4 or later.
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+## Privacy and network use
 
-## Adding your plugin to the community plugin list
+Vakum makes network requests only when you run **Vakum** or **Vakum New**, and only to the agent you configured. Each request includes:
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+- the selected text and your question,
+- the current note (configurable with **Include the current note**) or, for **Vakum New**, the original note,
+- the content of files linked from the selection or question (notes, text files, PDF text, images).
 
-## How to use
+With a local agent (Ollama, LM Studio) nothing leaves your machine. With a cloud agent, this content is sent to that provider and handled under its terms. There is no telemetry.
 
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
+## Development
 
-## Manually installing the plugin
-
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Document your code with TSDoc
-
-- The sample code documents its classes, functions and settings with [TSDoc](https://tsdoc.org/) comments (`/** ... */`).
-- Your editor shows these comments when you hover over a name or pick it from autocomplete, the same way it shows the documentation in `obsidian.d.ts`.
-- You can document your own code the same way if you like. It is optional, and most helpful where a name alone does not explain what something does.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+```bash
+npm install
+npm run dev     # watch
+npm run build   # production build
+npm run lint
 ```
-
-If you have multiple URLs, you can also do:
-
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
-}
-```
-
-## API Documentation
-
-See https://docs.obsidian.md
-
-## Contributing to this sample plugin
-
-Only collaborators can open pull requests in this repository. To propose a change:
-
-1. Fork the repository and commit the change on a branch in your fork.
-2. [Open an issue](https://github.com/obsidianmd/obsidian-sample-plugin/issues/new) that explains the change and why it is needed, and links your branch or commit.
-3. A maintainer reviews the proposal and, if it is accepted, lands the change.
-
-If you created your plugin from this template, remove this section from your README.

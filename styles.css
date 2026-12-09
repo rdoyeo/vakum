@@ -1,8 +1,91 @@
-/*
+/* Floating buttons under a selection */
+.vakum-selection-toolbar {
+	display: flex;
+	gap: 2px;
+	padding: 2px;
+	background-color: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	box-shadow: var(--shadow-s);
+}
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+.cm-tooltip.cm-tooltip-below:has(> .vakum-selection-toolbar),
+.cm-tooltip.cm-tooltip-above:has(> .vakum-selection-toolbar) {
+	border: none;
+	background: transparent;
+	margin-top: 6px;
+}
 
-If your plugin does not need CSS, delete this file.
+.vakum-selection-button {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px;
+	height: auto;
+	font-size: var(--font-ui-small);
+	background: transparent;
+	box-shadow: none;
+}
 
-*/
+.vakum-selection-button:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.vakum-selection-icon {
+	display: flex;
+	color: var(--text-accent);
+}
+
+.vakum-selection-icon svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+
+/* Vakum New question pane */
+.vakum-question-view {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+	padding: var(--size-4-6);
+	max-width: var(--file-line-width);
+	margin: 0 auto;
+}
+
+.vakum-question-source,
+.vakum-question-hint,
+.vakum-question-empty {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.vakum-question-quote {
+	margin: 0;
+	padding-left: var(--size-4-3);
+	border-left: 3px solid var(--interactive-accent);
+	color: var(--text-normal);
+	white-space: pre-wrap;
+	max-height: 30vh;
+	overflow-y: auto;
+}
+
+.vakum-question-input {
+	width: 100%;
+	resize: vertical;
+	font-size: var(--font-text-size);
+}
+
+.vakum-question-buttons {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--size-4-2);
+}
+
+/* Settings */
+.vakum-agent {
+	margin-bottom: var(--size-4-4);
+}
+
+.vakum-settings-prompt {
+	width: 100%;
+	min-width: 280px;
+}

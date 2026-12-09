@@ -2,7 +2,7 @@
 	"id": "vakum",
 	"name": "Vakum",
 	"version": "1.0.0",
-	"minAppVersion": "1.0.0",
+	"minAppVersion": "1.11.4",
 	"description": "Frictionless second brain companion",
 	"author": "rdoyeo",
 	"authorUrl": "https://rdoyeo.github.io",
